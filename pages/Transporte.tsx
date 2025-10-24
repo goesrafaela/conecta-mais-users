@@ -7,9 +7,9 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../src/types";
 import CustomButton from "../src/components/CustomButton";
@@ -24,16 +24,56 @@ const Transporte: React.FC<Props> = ({ navigation }) => {
   const [veiculo, setVeiculo] = useState<string>("");
   const [formaPagamento, setFormaPagamento] = useState<string>("");
 
-  const handleConfirmar = () => {
-    console.log({
-      tipoEntrega,
-      enderecoRetirada,
-      enderecoEntrega,
-      veiculo,
-      formaPagamento,
-    });
-    // lógica para enviar os dados
-    setShowModal(false);
+  const handleConfirmar = async () => {
+    if (
+      !tipoEntrega ||
+      !enderecoRetirada ||
+      !enderecoEntrega ||
+      !veiculo ||
+      !formaPagamento
+    ) {
+      Alert.alert("Erro", "Preencha todos os campos antes de confirmar.");
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:3000/pedidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tipoEntrega,
+          enderecoRetirada,
+          enderecoEntrega,
+          veiculo,
+          formaPagamento,
+          valor: calcularValorEntrega(tipoEntrega),
+        }),
+      });
+      const data = await response.json();
+      if (data.success) {
+        Alert.alert("Sucesso", "Pedido enviado com sucesso!");
+        setShowModal(false);
+        navigation.navigate("MeusPedidos");
+      } else {
+        Alert.alert("Erro", "Não foi possível enviar o pedido.");
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Erro", "Ocorreu um problema ao enviar o pedido.");
+    }
+  };
+
+  const calcularValorEntrega = (tipo: string) => {
+    switch (tipo) {
+      case "frágil":
+        return 35;
+      case "grande":
+        return 50;
+      case "pequeno":
+        return 20;
+      default:
+        return 0;
+    }
   };
 
   return (
@@ -129,6 +169,9 @@ const Transporte: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.modalText}>Veículo: {veiculo}</Text>
             <Text style={styles.modalText}>
               Forma de Pagamento: {formaPagamento}
+            </Text>
+            <Text style={styles.modalText}>
+              Valor estimado: R$ {calcularValorEntrega(tipoEntrega)}
             </Text>
 
             <View style={styles.modalButtons}>

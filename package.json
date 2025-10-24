@@ -20,12 +20,26 @@
     "react-native": "0.81.4",
     "react-native-maps": "^1.20.1",
     "react-native-safe-area-context": "~5.6.0",
-    "react-native-screens": "~4.16.0"
+    "react-native-screens": "~4.16.0",
+    "expo-location": "~19.0.7"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
     "@types/react-native": "^0.72.8",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "description": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goesrafaela/conecta-mais-users.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/goesrafaela/conecta-mais-users/issues"
+  },
+  "homepage": "https://github.com/goesrafaela/conecta-mais-users#readme"
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,6 +6,7 @@ import {
   SectionList,
   TouchableOpacity,
   Modal,
+  Alert,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../src/types";
@@ -17,20 +18,35 @@ type Pedido = {
   id: string;
   titulo: string;
   status: "Aguardando Retirada" | "Em Trânsito" | "Concluído";
+  valor: number;
 };
 
-const pedidosMock: Pedido[] = [
-  { id: "1", titulo: "Entrega Moto", status: "Aguardando Retirada" },
-  { id: "2", titulo: "Entrega Carro", status: "Em Trânsito" },
-  { id: "3", titulo: "Entrega Furgão", status: "Concluído" },
-  { id: "4", titulo: "Entrega Pequena", status: "Concluído" },
-];
-
 const MeusPedidos: React.FC<Props> = ({ navigation }) => {
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [pedidoSelecionado, setPedidoSelecionado] = useState<Pedido | null>(
     null
   );
+
+  useEffect(() => {
+    // Buscar pedidos do backend
+    fetchPedidos();
+  }, []);
+
+  const fetchPedidos = async () => {
+    try {
+      const response = await fetch("http://localhost:3000/pedidos");
+      const data = await response.json();
+      if (data.success) {
+        setPedidos(data.pedidos);
+      } else {
+        Alert.alert("Erro", "Não foi possível carregar os pedidos.");
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Erro", "Ocorreu um problema ao buscar os pedidos.");
+    }
+  };
 
   const abrirModal = (pedido: Pedido) => {
     setPedidoSelecionado(pedido);
@@ -50,6 +66,17 @@ const MeusPedidos: React.FC<Props> = ({ navigation }) => {
     }
   };
 
+  const sections = [
+    {
+      title: "Pedidos em Andamento",
+      data: pedidos.filter((p) => p.status !== "Concluído"),
+    },
+    {
+      title: "Pedidos Concluídos",
+      data: pedidos.filter((p) => p.status === "Concluído"),
+    },
+  ];
+
   const renderPedidoItem = ({ item }: { item: Pedido }) => (
     <TouchableOpacity
       style={styles.pedidoItem}
@@ -67,17 +94,6 @@ const MeusPedidos: React.FC<Props> = ({ navigation }) => {
     </TouchableOpacity>
   );
 
-  const sections = [
-    {
-      title: "Pedidos em Andamento",
-      data: pedidosMock.filter((p) => p.status !== "Concluído"),
-    },
-    {
-      title: "Pedidos Concluídos",
-      data: pedidosMock.filter((p) => p.status === "Concluído"),
-    },
-  ];
-
   return (
     <View style={styles.container}>
       <SectionList
@@ -93,7 +109,6 @@ const MeusPedidos: React.FC<Props> = ({ navigation }) => {
         contentContainerStyle={{ paddingBottom: 20 }}
       />
 
-      {/* Modal de status do pedido */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -102,7 +117,7 @@ const MeusPedidos: React.FC<Props> = ({ navigation }) => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Status do Pedido</Text>
+            <Text style={styles.modalTitle}>Detalhes do Pedido</Text>
             {pedidoSelecionado && (
               <>
                 <Text style={styles.modalText}>
@@ -110,6 +125,9 @@ const MeusPedidos: React.FC<Props> = ({ navigation }) => {
                 </Text>
                 <Text style={styles.modalText}>
                   Situação: {pedidoSelecionado.status}
+                </Text>
+                <Text style={styles.modalText}>
+                  Valor: R$ {pedidoSelecionado.valor.toFixed(2)}
                 </Text>
               </>
             )}

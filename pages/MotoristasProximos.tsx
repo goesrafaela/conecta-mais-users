@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { StyleSheet, View, Dimensions, Text } from "react-native";
+import { StyleSheet, View, Dimensions, Alert } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../src/types";
 import CustomButton from "../src/components/CustomButton";
 
-const motoristasMock = [
-  { id: "1", nome: "João", latitude: -23.55052, longitude: -46.633308 },
-  { id: "2", nome: "Maria", latitude: -23.551, longitude: -46.634 },
-  { id: "3", nome: "Carlos", latitude: -23.552, longitude: -46.632 },
-];
-
 type Props = NativeStackScreenProps<RootStackParamList, "MotoristasProximos">;
+
+type Motorista = {
+  id: string;
+  nome: string;
+  latitude: number;
+  longitude: number;
+};
 
 const MotoristasProximos: React.FC<Props> = ({ navigation }) => {
   const [region, setRegion] = useState({
@@ -20,15 +22,55 @@ const MotoristasProximos: React.FC<Props> = ({ navigation }) => {
     latitudeDelta: 0.01,
     longitudeDelta: 0.01,
   });
+  const [motoristas, setMotoristas] = useState<Motorista[]>([]);
 
   useEffect(() => {
-    // navigator.geolocation.getCurrentPosition(...)
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert(
+          "Permissão Negada",
+          "Não foi possível acessar sua localização."
+        );
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({});
+      setRegion((prev) => ({
+        ...prev,
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      }));
+
+      // Buscar motoristas do backend
+      fetchMotoristas();
+    })();
   }, []);
+
+  const fetchMotoristas = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:3000/motoristasDisponiveis"
+      );
+      const data = await response.json();
+      if (data.success) {
+        setMotoristas(data.motoristas);
+      } else {
+        Alert.alert(
+          "Erro",
+          "Não foi possível carregar motoristas disponíveis."
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Erro", "Erro ao buscar motoristas disponíveis.");
+    }
+  };
 
   return (
     <View style={styles.container}>
-      <MapView style={styles.map} initialRegion={region}>
-        {motoristasMock.map((m) => (
+      <MapView style={styles.map} region={region} showsUserLocation>
+        {motoristas.map((m) => (
           <Marker
             key={m.id}
             coordinate={{ latitude: m.latitude, longitude: m.longitude }}
@@ -46,9 +88,7 @@ const MotoristasProximos: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   map: {
     width: Dimensions.get("window").width,
     height: Dimensions.get("window").height,
